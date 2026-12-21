@@ -1,11 +1,8 @@
 import { getJson } from './api.js';
 
-const from = document.querySelector('#from');
-const to = document.querySelector('#to');
-const form = document.querySelector('#plan');
 const notice = document.querySelector('#notice');
 
-function setupSuggestions(input) {
+export function setupSuggestions(input) {
     const list = document.querySelector('#' + input.id + 'List');
     let timer;
     let request;
@@ -24,6 +21,7 @@ function setupSuggestions(input) {
     function choose(stop) {
         input.value = stop.name;
         input.dataset.stopId = stop.id;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
         notice.textContent = '';
         close();
     }
@@ -89,38 +87,3 @@ function setupSuggestions(input) {
     });
     return close;
 }
-
-const closeFrom = setupSuggestions(from);
-const closeTo = setupSuggestions(to);
-
-const time = document.querySelector('#time');
-function setCurrentTime() {
-    time.value = new Intl.DateTimeFormat('ru-RU', {
-        timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
-    }).format(new Date());
-    notice.textContent = '';
-}
-
-setCurrentTime();
-document.querySelector('#now').addEventListener('click', setCurrentTime);
-document.querySelector('#swap').addEventListener('click', () => {
-    closeFrom();
-    closeTo();
-    [from.dataset.stopId, to.dataset.stopId] = [to.dataset.stopId || '', from.dataset.stopId || ''];
-    [from.value, to.value] = [to.value, from.value];
-    notice.textContent = '';
-});
-
-form.addEventListener('input', () => { notice.textContent = ''; });
-form.addEventListener('submit', event => {
-    event.preventDefault();
-    closeFrom();
-    closeTo();
-    if (!from.value.trim() || !to.value.trim()) {
-        notice.textContent = 'Введите названия обеих остановок.';
-    } else if (from.value.trim().toLowerCase() === to.value.trim().toLowerCase()) {
-        notice.textContent = 'Выберите разные остановки.';
-    } else {
-        notice.textContent = 'Поиск маршрутов пока недоступен. Сервис ещё в разработке.';
-    }
-});
