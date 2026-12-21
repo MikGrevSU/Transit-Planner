@@ -1,37 +1,73 @@
 # Transit Planner API
 
-Учебный проект для пассажиров Алматы. Цель — помочь выбрать поездку на общественном транспорте с учётом времени ожидания и пересадок.
+Учебный сервис для пассажиров Алматы. На втором этапе можно посмотреть остановки, направления и расписание, а также изменить транспортную сеть через REST API. Поиск поездок пока недоступен. Данные учебные.
 
-На первом этапе доступны стартовая страница, Swagger и проверка работы API. Схема БД, CRUD и поиск поездок пока не реализованы.
+## Запуск на Windows
 
-## Быстрый запуск
+Нужны [Git](https://git-scm.com/download/win), [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0), [PostgreSQL 17](https://www.postgresql.org/download/windows/) с Command Line Tools и доступ к NuGet. Одного .NET Runtime недостаточно.
 
-Нужен [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0). Одного Runtime недостаточно. При первой сборке нужен доступ к NuGet.
+**1. Откройте PowerShell.** Если в списке нет SDK 10.0.x, выполните `winget install Microsoft.DotNet.SDK.10` и перезапустите PowerShell.
 
 ```powershell
+dotnet --list-sdks
 git clone https://github.com/MikGrevSU/Transit-Planner.git
 cd Transit-Planner
+dotnet tool restore
 dotnet build TransitPlanner.sln
+```
+
+**2. Один раз создайте роль и отдельную базу на запущенном PostgreSQL.** Команды рассчитаны на локальный сервер на порту 5432. Сначала придумайте пароль для `transit_app`. При запросе пароля пользователя `postgres` введите пароль, заданный при установке PostgreSQL.
+
+```powershell
+$env:Path = "$env:ProgramFiles\PostgreSQL\17\bin;$env:Path"
+createuser -h localhost -U postgres --login --pwprompt transit_app
+createdb -h localhost -U postgres -O transit_app -E UTF8 transit_planner
+```
+
+**3. Сохраните подключение в User Secrets.** Введите пароль роли `transit_app`. Если у вас другой сервер, замените адрес, порт, имя базы и роль. Для уже настроенного проекта повторять этот шаг не нужно.
+
+```powershell
+$password = Read-Host 'Пароль transit_app' -AsSecureString
+$cs = New-Object System.Data.Common.DbConnectionStringBuilder
+$cs.set_ConnectionString('Host=localhost;Port=5432;Database=transit_planner;Username=transit_app')
+$cs['Password'] = [PSCredential]::new('transit_app', $password).GetNetworkCredential().Password
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
+@{ 'ConnectionStrings:DefaultConnection' = $cs.get_ConnectionString() } | ConvertTo-Json -Compress | dotnet user-secrets set --project TransitPlanner.API
+```
+
+Вместо User Secrets можно задать переменную окружения `ConnectionStrings__DefaultConnection`. Пароль в репозиторий не добавляйте.
+
+**4. Примените миграцию и запустите приложение.**
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+dotnet ef database update --project TransitPlanner.API
+dotnet run --project TransitPlanner.API -- --seed
 dotnet run --project TransitPlanner.API
 ```
 
-Откройте [главную страницу](http://localhost:5081/) или [Swagger](http://localhost:5081/swagger). Для остановки нажмите Ctrl+C.
+На пустой базе `--seed` добавляет 17 остановок, 5 номеров автобусов, 10 направлений, 52 позиции и 320 отправлений. Если уже есть остановки или маршруты, заполнение пропускается. Для повторного запуска при работающем PostgreSQL достаточно `dotnet run --project TransitPlanner.API`.
 
-Проверка из второго окна PowerShell
+Откройте [главную](http://localhost:5081/), [Swagger](http://localhost:5081/swagger) или [OpenAPI JSON](http://localhost:5081/swagger/v1/swagger.json). Остановка сервера — Ctrl+C. На этом этапе операции записи доступны без авторизации. Используйте проект локально.
 
-```powershell
-Invoke-RestMethod http://localhost:5081/api/health
-```
+## Проверка API
 
-Запрос `GET /api/health` возвращает HTTP 200 и `{"status":"ok"}`. Он проверяет только доступность приложения.
+[GET /api/health](http://localhost:5081/api/health) проверяет доступность приложения. Для проверки БД откройте [поиск «Абая»](http://localhost:5081/api/stops?search=Абая). В исходной демобазе доступны [направления через Абая](http://localhost:5081/api/stops/12/routes), [остановки первого направления](http://localhost:5081/api/routes/1/stops) и [его расписание](http://localhost:5081/api/routes/1/schedule).
 
-## Устройство проекта
+| Коллекция для GET и POST | Запись для GET, PUT и DELETE |
+|---|---|
+| `/api/stops` | `/api/stops/{id}` |
+| `/api/routes` | `/api/routes/{id}` |
+| `/api/routes/{routeId}/stops` | `/api/routes/{routeId}/stops/{id}` |
+| `/api/schedules` | `/api/schedules/{id}` |
 
-ASP.NET Core на C# позволяет обслуживать REST API и статические файлы из `wwwroot` одним приложением. Контроллер возвращает DTO. Контекст EF Core зарегистрирован через внедрение зависимостей и использует провайдер Npgsql для PostgreSQL.
+В Swagger создайте остановку через POST `/api/stops` с телом `{"name":"Проверка"}`. Ответ 201 содержит адрес в `Location`. По этому адресу прочитайте запись, измените её через PUT и удалите через DELETE. После 204 повторный GET вернёт 404.
 
-Для запуска первого этапа PostgreSQL не требуется. Параметры подключения без пароля указаны в `TransitPlanner.API/appsettings.json` в разделе `ConnectionStrings`. Для своей БД передайте полную строку подключения через переменную окружения `ConnectionStrings__DefaultConnection`. Приложение не создаёт базу и не изменяет её при запуске.
+У позиции маршрута собственный `id`, а `stopId` указывает на остановку. Первая позиция имеет номер 1 и время 0 минут. Далее время строго возрастает. Отправления задаются по времени Алматы в формате `HH:mm:ss`. Удаление направления удаляет его позиции и расписание. Попытка удалить используемую остановку возвращает 409.
 
-## Участники
+## Устройство проекта и команда
 
-- Гревцев Михаил — серверная часть, конфигурация и проверка API.
+ASP.NET Core на C# обслуживает сайт и API одним приложением. Контроллеры принимают DTO, сервисы проверяют правила, репозитории работают с PostgreSQL через EF Core и Npgsql. Связи и ограничения создаёт миграция `InitialCreate`.
+
+- Гревцев Михаил — серверная часть, база данных и проверка API.
 - Ермашов Дамир — интеграция и проверка пользовательского интерфейса.
