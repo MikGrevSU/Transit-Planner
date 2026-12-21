@@ -1,6 +1,7 @@
 ﻿param(
     [switch]$Demo,
     [switch]$Admin,
+    [switch]$OpenBrowser,
     [ValidateRange(1024, 65535)][int]$Port = 5081
 )
 
@@ -13,6 +14,7 @@ $data = Join-Path $root 'pgdata'
 $log = Join-Path $root 'postgres.log'
 $store = Join-Path $root 'postgres.xml'
 $started = $false
+$browserJob = $null
 
 function Assert-CommandSucceeded([string]$message) {
     if ($LASTEXITCODE -ne 0) { throw $message }
@@ -97,6 +99,24 @@ try {
         $env:AdminApiKey = [PSCredential]::new('admin', $inputKey).GetNetworkCredential().Password
         if ($env:AdminApiKey -cnotmatch '^[A-Za-z0-9]{12,}$') { throw 'Введите не менее 12 латинских букв или цифр.' }
     }
+    if ($OpenBrowser) {
+        $browserJob = Start-Job -ErrorAction SilentlyContinue -ArgumentList $base -ScriptBlock {
+            param($url)
+            Remove-Item Env:AdminApiKey, Env:ConnectionStrings__DefaultConnection -ErrorAction SilentlyContinue
+            for ($i = 0; $i -lt 30; $i++) {
+                try {
+                    $health = Invoke-RestMethod "$url/api/health" -TimeoutSec 2
+                    if ($health.status -eq 'ok') {
+                        Start-Process "$url/" -ErrorAction SilentlyContinue
+                        return
+                    }
+                } catch {
+                    # Пока сервер запускается, соединение может быть недоступно.
+                }
+                Start-Sleep -Milliseconds 500
+            }
+        }
+    }
     Write-Host "После запуска откройте $base/ или $base/swagger. Остановка сервера — Ctrl+C."
     dotnet run --project TransitPlanner.API --no-build --no-launch-profile -- --urls $base
     Assert-CommandSucceeded 'Сервер завершился с ошибкой.'
@@ -104,5 +124,6 @@ try {
     Write-Host $_.Exception.Message -ForegroundColor Red
     exit 1
 } finally {
+    if ($browserJob) { Remove-Job $browserJob -Force -ErrorAction SilentlyContinue }
     if ($started) { pg_ctl.exe -D $data -m fast -w stop }
 }

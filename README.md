@@ -8,49 +8,51 @@
 
 ## Быстрый запуск на Windows
 
-**Требуется [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0). Одного .NET Runtime недостаточно.** Также установите [PostgreSQL 17](https://www.postgresql.org/download/windows/) с компонентами PostgreSQL Server и Command Line Tools. При первом запуске нужен доступ к NuGet.
+**Нужны [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) и [PostgreSQL 17](https://www.postgresql.org/download/windows/)** с компонентами Server и Command Line Tools. Одного .NET Runtime недостаточно. При первом запуске нужен интернет.
 
-**1. Проверьте SDK в Windows PowerShell.**
+1. [Скачайте ZIP проекта](https://github.com/MikGrevSU/Transit-Planner/archive/refs/heads/main.zip) и распакуйте его целиком.
+2. В папке с `TransitPlanner.sln` дважды щёлкните **`demo.bat`**. База и расписание подготовятся автоматически.
+3. Дождитесь открытия сайта. Если браузер не открылся, перейдите на [localhost:5081](http://localhost:5081/). Оставьте окно запуска открытым. Для остановки нажмите **Ctrl+C**.
+
+**Пример поездки** — выберите «Орбита» → «Достык», укажите `09:00` и нажмите «Найти маршрут». Автобус № 12 прибывает в 09:32.
+
+**Для проверки CRUD** запустите **`admin.bat`** вместо `demo.bat`. Если демо уже работает, сначала остановите его. Придумайте временный ключ из латинских букв и цифр длиной от 12 символов. Ввод скрыт. Нажмите Enter и введите тот же ключ в разделе [Управление](http://localhost:5081/admin.html) или в Swagger через **Authorize**.
+
+<details>
+<summary><strong>Установка SDK, запуск через PowerShell и решение проблем</strong></summary>
+
+Проверьте установленные SDK в Windows PowerShell.
 
 ```powershell
 dotnet --list-sdks
 ```
 
-Если команды нет или в списке отсутствует версия 10.0.x, установите SDK вручную по ссылке выше или через WinGet.
+Если нет версии 10.0.x, установите её по ссылке выше или выполните команду ниже.
 
 ```powershell
 winget install Microsoft.DotNet.SDK.10
 ```
 
-**После установки закройте PowerShell и откройте его заново.** Повторите `dotnet --list-sdks` и убедитесь, что появилась версия 10.0.x.
+**После установки перезапустите PowerShell** и повторите проверку.
 
-**2. Скачайте и запустите проект.** Для команд ниже нужен [Git](https://git-scm.com/download/win). Можно также [скачать ZIP](https://github.com/MikGrevSU/Transit-Planner/archive/refs/heads/main.zip), распаковать его и открыть PowerShell в папке с `TransitPlanner.sln`.
+```powershell
+dotnet --list-sdks
+```
+
+Если Windows блокирует сценарий из скачанного ZIP, используйте [Git](https://git-scm.com/download/win). Эти же команды подходят для запуска без скачивания ZIP.
 
 ```powershell
 git clone https://github.com/MikGrevSU/Transit-Planner.git
 cd Transit-Planner
-.\demo.bat -Admin
+.\demo.bat
 ```
-
-Задайте временный ключ из латинских букв и цифр длиной от 12 символов. Ввод скрыт. Если достаточно чтения, запустите `.\demo.bat` без параметров.
-
-**3. Дождитесь строки `Now listening on`.** Оставьте окно открытым. Остановка сервера — Ctrl+C.
-
-| Адрес | Что проверить |
-|---|---|
-| [Главная](http://localhost:5081/) | Поиск поездки |
-| [Маршруты](http://localhost:5081/routes.html) | Два направления № 12, остановки и расписание |
-| [Swagger UI](http://localhost:5081/swagger) · [OpenAPI JSON](http://localhost:5081/swagger/v1/swagger.json) | Все 26 операций, примеры тел запросов и коды ответов |
-| [Состояние API](http://localhost:5081/api/health) | HTTP 200 и `{"status":"ok"}` без обращения к БД |
-| [Управление](http://localhost:5081/admin.html) | Введите ключ, заданный при запуске с `-Admin`. Можно изменять остановки, маршруты, порядок остановок и расписание. Для выхода нажмите «Выйти». |
-| [Разработчикам](http://localhost:5081/developers.html) | Примеры HTTP, Python и JavaScript, ответ API и ссылка на Swagger |
 
 ### Как работают сценарии
 
 | Команда из корня решения | Назначение |
 |---|---|
-| `.\demo.bat -Admin` | Восстанавливает локальный dotnet-ef и пакеты, собирает решение, создаёт отдельную демобазу, применяет миграцию и загружает учебные данные. Запрашивает ключ на один запуск. |
-| `.\demo.bat` | Та же демобаза, изменения через API закрыты. |
+| `.\demo.bat -Admin` | То же, что `.\admin.bat`. Запрашивает ключ на один запуск. |
+| `.\demo.bat` | Создаёт демобазу, применяет миграцию и загружает учебные данные. Изменения через API закрыты. |
 | `.\start.bat` | Собирает сайт и API и использует уже настроенную базу в режиме Development. Для разового ключа добавьте `-Admin`. |
 | `.\test.bat` | Запускает модульные тесты xUnit без PostgreSQL и работающего сайта. |
 
@@ -58,7 +60,20 @@ cd Transit-Planner
 
 В исходном наборе 17 остановок, 5 номеров автобусов, 10 направлений, 52 позиции и 320 ежедневных отправлений.
 
-Если порт 5081 занят, используйте `.\demo.bat -Admin -Port 5090` и замените порт в ссылках. Для нестандартной установки PostgreSQL добавьте каталог `bin` версии 17 в `PATH`. Если PowerShell блокирует сценарий из ZIP, используйте Git или ручной запуск ниже.
+Если порт 5081 занят, используйте `.\demo.bat -Admin -Port 5090` и замените порт в ссылках. Для нестандартной установки PostgreSQL добавьте каталог `bin` версии 17 в `PATH`.
+
+</details>
+
+## Что проверить
+
+| Адрес | Что проверить |
+|---|---|
+| [Главная](http://localhost:5081/) | Поиск поездки |
+| [Маршруты](http://localhost:5081/routes.html) | Два направления № 12, остановки и расписание |
+| [Swagger UI](http://localhost:5081/swagger) · [OpenAPI JSON](http://localhost:5081/swagger/v1/swagger.json) | Все 26 операций, примеры тел запросов и коды ответов |
+| [Состояние API](http://localhost:5081/api/health) | HTTP 200 и `{"status":"ok"}` без обращения к БД |
+| [Управление](http://localhost:5081/admin.html) | Введите ключ, заданный при запуске `admin.bat`. Можно изменять остановки, маршруты, порядок остановок и расписание. Для выхода нажмите «Выйти». |
+| [Разработчикам](http://localhost:5081/developers.html) | Примеры HTTP, Python и JavaScript, ответ API и ссылка на Swagger |
 
 ## Поиск поездок
 
@@ -74,7 +89,7 @@ cd Transit-Planner
 
 ## REST API и проверка CRUD
 
-Все GET-запросы публичные. POST, PUT, PATCH и DELETE требуют заголовок `X-API-Key`. Если ключ на сервере не задан, запись закрыта. Для проверки запустите `demo.bat -Admin`, нажмите **Authorize** в Swagger и введите свой ключ без префикса. Выполните POST `/api/admin/verify`. Успешный ответ — 204. Неверный ключ даёт 401. Проверка не создаёт сессию. Заголовок нужен для каждой операции записи.
+Все GET-запросы публичные. POST, PUT, PATCH и DELETE требуют заголовок `X-API-Key`. Если ключ на сервере не задан, запись закрыта. Для проверки запустите `admin.bat`, нажмите **Authorize** в Swagger и введите свой ключ без префикса. Выполните POST `/api/admin/verify`. Успешный ответ — 204. Неверный ключ даёт 401. Проверка не создаёт сессию. Заголовок нужен для каждой операции записи.
 
 [GET /api/health](http://localhost:5081/api/health) проверяет доступность приложения. Для проверки БД откройте [поиск «Абая»](http://localhost:5081/api/stops?search=Абая). В исходной демобазе доступны [направления через Абая](http://localhost:5081/api/stops/12/routes), [остановки первого направления](http://localhost:5081/api/routes/1/stops) и [его расписание](http://localhost:5081/api/routes/1/schedule).
 
