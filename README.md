@@ -42,8 +42,8 @@ cd Transit-Planner
 | [Маршруты](http://localhost:5081/routes.html) | Два направления № 12, остановки и расписание |
 | [Swagger UI](http://localhost:5081/swagger) · [OpenAPI JSON](http://localhost:5081/swagger/v1/swagger.json) | Все 26 операций, примеры тел запросов и коды ответов |
 | [Состояние API](http://localhost:5081/api/health) | HTTP 200 и `{"status":"ok"}` без обращения к БД |
-
-Если в вашей версии подключены страницы «Управление» и «Разработчикам», они доступны в меню по адресам `/admin.html` и `/developers.html`. Все операции проверки и изменения данных можно выполнить через Swagger.
+| [Управление](http://localhost:5081/admin.html) | Введите ключ, заданный при запуске с `-Admin`. Можно изменять остановки, маршруты, порядок остановок и расписание. Для выхода нажмите «Выйти». |
+| [Разработчикам](http://localhost:5081/developers.html) | Примеры HTTP, Python и JavaScript, ответ API и ссылка на Swagger |
 
 ### Как работают сценарии
 

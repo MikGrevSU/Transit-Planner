@@ -1,0 +1,120 @@
+:root { --red: #ba2424; }
+[hidden] { display: none !important; }
+main { padding-block: 38px; overflow-wrap: anywhere; }
+h2, h3, pre { margin: 0; }
+h2 { font-size: 21px; }
+h3 { font-size: 17px; }
+small { display: block; font-size: 14px; color: var(--muted); }
+.title, .links, .toolbar, .dialog-actions { display: flex; align-items: center; gap: 16px; justify-content: space-between; }
+.title, .links { flex-wrap: wrap; }
+.title { margin-bottom: 18px; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 10px; top: 10px; background: white; padding: 10px; }
+.panel { border: 1px solid var(--line); border-radius: 10px; background: white; box-shadow: 0 2px 5px #23456e08; min-width: 0; }
+.links a { color: var(--blue); }
+.primary, .outline { border-radius: 8px; padding-inline: 18px; }
+.primary, .links .primary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-weight: 600; min-height: 46px; background: #2563eb; color: white;
+}
+.primary:hover { background: #194fca; }
+.outline { border: 1px solid var(--line); color: inherit; }
+button:disabled { opacity: .55; cursor: wait; }
+.text svg { width: 17px; height: 17px; }
+.text:hover { text-decoration: underline; }
+.hint { padding: 18px 22px; }
+.hint, .muted { color: var(--muted); }
+.icon-button { color: var(--muted); }
+.tabs { display: flex; flex-wrap: wrap; gap: 18px; border-bottom: 1px solid var(--line); }
+.tabs button { padding: 0 3px; border-radius: 0; color: var(--muted); border-bottom: 3px solid transparent; }
+.tabs button[aria-pressed=true] { border-color: var(--blue); color: var(--blue); }
+.field { min-width: 0; width: 100%; background: white; }
+select, #inputs input:not([type=checkbox]) {
+    font: inherit; font-size: 16px; color: inherit; min-width: 0; width: 100%; height: 46px;
+    padding: 0 12px; background: white; border: 1px solid #cdd6e2; border-radius: 8px;
+}
+select { cursor: pointer; }
+input:disabled, select:disabled { background: #f3f6fa; }
+.message { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 7px; background: #fff1f1; }
+.error, .danger, .danger:hover { color: var(--red); }
+.success { color: #136936; background: #eaf8ef; }
+
+/* Управление */
+#login { width:min(100%,440px); margin:50px auto; padding:32px }
+#login p { margin:10px 0 22px; color:var(--muted) }
+#login .primary { margin-top:22px; width:100% }
+.toolbar { margin:22px 0 18px }
+.toolbar .field { max-width:380px }
+.toolbar select { flex:1; width:0; text-overflow:ellipsis; padding-right:8px }
+.toolbar button { margin-left:auto }
+#status { margin-bottom:16px }
+.table { overflow:hidden }
+table { border-collapse:collapse; width:100%; text-align:left }
+td,th { padding:11px 20px; border-bottom:1px solid var(--line) }
+td { max-width:360px }
+th { background:#f0f4fa; color:#485875; font-size:14px; font-weight:600; padding-block:14px }
+tr:last-child td { border:0 }
+th:last-child,td:last-child { text-align:right }
+.row-actions { white-space:nowrap; padding-block:5px }
+.row-actions button { font-size:14px }
+.row-actions button+button { margin-left:8px }
+dialog { width:min(450px,calc(100% - 32px)); padding:0; border:none; border-radius:10px; max-height:92dvh; color:#182438 }
+dialog::backdrop { background:#10233f66 }
+body:has(dialog[open]) { overflow:hidden }
+#editor { padding:20px 26px 26px }
+#editor .title { margin-bottom:12px }
+#close { margin-right:-12px; color:var(--muted) }
+#inputs { display:grid; gap:15px; grid-template-columns:minmax(0,1fr) }
+#inputs select { text-overflow:ellipsis }
+.dialog-actions { justify-content:flex-end; gap:10px; margin-top:24px }
+.destructive { background:var(--red) }
+.destructive:hover { background:#a11b1b }
+/* Справка по API */
+.developers p { color:var(--muted); margin:10px 0 }
+.developers .panel { padding:24px }
+.intro { margin-top:24px }
+.intro p:last-child { margin-bottom:0 }
+.developer-grid { display:grid; grid-template-columns:minmax(0, .85fr) minmax(0,1.15fr); margin-top:20px; gap:20px; align-items:start }
+.developers h2 { margin-bottom:14px }
+.endpoint { padding:12px 0; border-bottom:1px solid var(--line) }
+.endpoint:last-child { border:0; padding-bottom:0 }
+.endpoint small { margin-top:4px }
+code { font:14px/1.55 Consolas,monospace; overflow-wrap:anywhere }
+code b { color:#14703d }
+.snippet { background:#f4f7fb; display:flex; align-items:start; flex-wrap:wrap; border-radius:7px; padding:8px 12px; min-height:50px }
+.snippet pre { white-space:pre-wrap; flex:1 1 220px; min-width:0; padding:10px 0 }
+.snippet button { font-size:13px; padding:0 4px; margin-left:auto }
+#examples .title { margin:16px 0 8px }
+#languages { margin-bottom:14px }
+
+@media (max-width: 1000px) {
+    .developer-grid { grid-template-columns: 1fr; }
+    .toolbar .field { max-width: 270px; }
+    th, td { padding-inline: 10px; }
+    .row-actions button { padding-inline: 5px; }
+}
+@media (max-width: 800px) {
+    .toolbar { flex-wrap: wrap; gap: 10px; }
+    .toolbar select { order: 3; flex: 1 0 100%; width: 100%; }
+    .toolbar .field { flex: 1; max-width: none; }
+    .admin .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+    .admin .tabs button { font-size: 14px; }
+    table, tbody, tr, td { display: block; max-width: none; }
+    thead { position: absolute; clip-path: inset(100%); width: 1px; height: 1px; overflow: hidden; }
+    tr { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    td { display: grid; grid-template-columns: minmax(86px,35%) minmax(0,1fr); gap: 8px; border: 0; padding: 4px 0; }
+    td[data-label]::before { content: attr(data-label); font-size: 14px; color: var(--muted); }
+    .row-actions { display: flex; justify-content: space-between; gap: 4px; padding: 4px 0 0; }
+}
+@media (max-width: 620px) {
+    main { padding-block: 24px; }
+    .title, .links, .tabs, .dialog-actions { gap: 8px; }
+    .tabs button, .links, .row-actions button { font-size: 13px; }
+    .primary, .outline, .links .primary { padding-inline: 10px; }
+    .developers .panel, #login, #editor { padding: 16px; }
+    .developer-grid { gap: 14px; }
+    .snippet { padding: 6px 10px; }
+    .row-actions svg { display: none; }
+    #editor .title { flex-wrap: nowrap; }
+    #editor h2 { font-size: 18px; }
+}
