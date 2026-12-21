@@ -18,7 +18,7 @@ public class ApiOperationFilter : IOperationFilter
             AddError(409, "Дубликат или конфликт связей.");
 
         AddError(400, "Неверный формат запроса или недопустимые значения полей.");
-        if (action is "GetById" or "Update" or "Delete" or "GetRoutes" or "GetSchedule"
+        if (action is "GetById" or "Update" or "Delete" or "GetRoutes" or "GetSchedule" or "Plan" or "Departures"
             || controller == "RouteStops" ||
             (controller == "Schedules" && action == "Create"))
             AddError(404, "Запись или связанный объект не найдены.");

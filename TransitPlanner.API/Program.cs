@@ -21,6 +21,14 @@ services.AddScoped<IRouteStopService, RouteStopService>();
 services.AddScoped<IScheduleRepository, ScheduleRepository>();
 services.AddScoped<IScheduleService, ScheduleService>();
 
+services.AddScoped<IJourneyRepository, JourneyRepository>();
+services.AddScoped<IJourneyPlannerService, JourneyPlannerService>();
+services.AddSingleton(TimeProvider.System);
+services.AddOptions<JourneyOptions>().BindConfiguration("JourneyPlanner")
+    .Validate(o => o.MinimumTransferMinutes is >= 0 and < 1440,
+        "Минимальное время пересадки должно быть от 0 до 1439 минут.")
+    .ValidateOnStart();
+
 services.AddControllers(options =>
 {
     options.OutputFormatters.RemoveType<Microsoft.AspNetCore.Mvc.Formatters.StringOutputFormatter>();
@@ -47,7 +55,7 @@ services.AddSwaggerGen(options =>
     {
         Title = "Transit Planner API",
         Version = "v1",
-        Description = "Учебная сеть Алматы. Остановки, направления, порядок движения и расписание."
+        Description = "Учебная сеть Алматы. Поездки с одной пересадкой или без неё, ближайшие отправления и управление сетью."
     });
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "TransitPlanner.API.xml"));
     options.OperationFilter<ApiOperationFilter>();

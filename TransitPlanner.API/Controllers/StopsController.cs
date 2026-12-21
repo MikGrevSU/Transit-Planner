@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
 using TransitPlanner.API.DTOs.Stops;
+using TransitPlanner.API.DTOs.Journeys;
 using TransitPlanner.API.DTOs.Routes;
 using TransitPlanner.API.Interfaces.Services;
 
@@ -8,8 +9,25 @@ namespace TransitPlanner.API.Controllers;
 
 [ApiController]
 [Route("api/stops")]
-public class StopsController(IStopService service, IRouteService routes) : ControllerBase
+public class StopsController(IStopService service, IRouteService routes, IJourneyPlannerService planner) : ControllerBase
 {
+    /// <summary>Найти ближайшие отправления за следующие сутки без конечных позиций.</summary>
+    /// <remarks>Пример GET /api/stops/1/departures?time=09:00&amp;limit=5. Время посадки в ISO 8601 со смещением Алматы.</remarks>
+    /// <param name="id">Идентификатор остановки, например 1.</param>
+    /// <param name="ct">Отмена при отключении клиента.</param>
+    /// <param name="time">Время в Алматы, HH:mm, например 09:00. По умолчанию сейчас.</param>
+    /// <param name="limit">Количество отправлений от 1 до 20, по умолчанию 5.</param>
+    /// <response code="200">Ближайшие отправления активных направлений и ожидание в минутах.</response>
+    [HttpGet("{id}/departures")]
+    [ProducesResponseType<List<DepartureDto>>(200)]
+    public async Task<IActionResult> Departures(int id, CancellationToken ct,
+        [FromQuery] string? time = null, [FromQuery] int limit = 5)
+    {
+        // Сохраняем пустое значение ?time= для проверки формата, MVC превращает его в null.
+        time = ModelState[nameof(time)]?.AttemptedValue ?? time;
+        return Ok(await planner.DeparturesAsync(id, time, limit, ct));
+    }
+
     /// <summary>Получить направления, проходящие через остановку.</summary>
     /// <remarks>Пример GET /api/stops/1/routes. Включены отключённые направления с isActive=false.</remarks>
     /// <param name="id">Идентификатор остановки, например 1.</param>
