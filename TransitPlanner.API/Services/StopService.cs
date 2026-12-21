@@ -10,6 +10,8 @@ public class StopService(IStopRepository repository) : IStopService
 {
     public async Task<List<StopDto>> ListAsync(string? search, CancellationToken ct)
     {
+        if (search?.Contains('\0') == true)
+            throw ApiException.Invalid("В названии остановки недопустимый символ.");
         var items = await repository.ListAsync(search, ct);
         return items.Select(ToDto).ToList();
     }

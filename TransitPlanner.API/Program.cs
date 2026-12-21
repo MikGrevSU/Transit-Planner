@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using TransitPlanner.API.Data;
@@ -55,10 +56,35 @@ services.AddSwaggerGen(options =>
     {
         Title = "Transit Planner API",
         Version = "v1",
-        Description = "Учебная сеть Алматы. Поездки с одной пересадкой или без неё, ближайшие отправления и управление сетью."
+        Description = "Учебная сеть Алматы. Поездки с одной пересадкой или без неё, ближайшие отправления и управление сетью. " +
+                      "Чтение открыто. Для изменений нажмите Authorize и укажите ключ X-API-Key."
     });
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, "TransitPlanner.API.xml"));
+    options.AddSecurityDefinition("ApiKey", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Header,
+        Name = "X-API-Key",
+        Description = "Введите ключ без префикса."
+    });
     options.OperationFilter<ApiOperationFilter>();
+});
+
+var trusted = builder.Configuration.GetSection("Cors:TrustedOrigins").Get<string[]>() ?? [];
+services.AddCors(options =>
+{
+    options.AddPolicy("PublicRead", policy => policy.AllowAnyOrigin().WithMethods("GET").AllowAnyHeader());
+    options.AddPolicy("TrustedWrite", policy => policy.WithOrigins(trusted)
+        .WithMethods("POST", "PUT", "PATCH", "DELETE")
+        .WithHeaders("Content-Type", "X-API-Key").WithExposedHeaders("Location"));
+});
+
+services.AddHttpLogging(options =>
+{
+    // Не записываем заголовки, параметры запроса и тело с пользовательскими данными.
+    options.LoggingFields = HttpLoggingFields.RequestMethod | HttpLoggingFields.RequestPath |
+        HttpLoggingFields.ResponseStatusCode | HttpLoggingFields.Duration;
+    options.CombineLogs = true;
 });
 
 var app = builder.Build();
@@ -70,6 +96,7 @@ if (args.Contains("--seed"))
     return;
 }
 
+app.UseHttpLogging();
 app.UseMiddleware<ErrorMiddleware>();
 app.UseStatusCodePages(status => ErrorMiddleware.WriteProblemAsync(status.HttpContext,
     status.HttpContext.Response.StatusCode, "Проверьте адрес, метод и формат запроса."));
@@ -77,5 +104,15 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseSwagger();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "Transit Planner API v1"));
+app.UseRouting();
+
+// Для предварительного запроса браузера учитываем метод будущей операции.
+app.UseWhen(context => IsRead(context.Request), branch => branch.UseCors("PublicRead"));
+app.UseWhen(context => !IsRead(context.Request), branch => branch.UseCors("TrustedWrite"));
+app.UseMiddleware<ApiKeyMiddleware>();
 app.MapControllers();
 app.Run();
+
+static bool IsRead(HttpRequest request) =>
+    HttpMethods.IsGet(request.Method) ||
+    (HttpMethods.IsOptions(request.Method) && request.Headers.AccessControlRequestMethod == "GET");

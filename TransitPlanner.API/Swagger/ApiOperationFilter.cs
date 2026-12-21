@@ -15,7 +15,19 @@ public class ApiOperationFilter : IOperationFilter
             return;
 
         if (context.ApiDescription.HttpMethod != "GET")
-            AddError(409, "Дубликат или конфликт связей.");
+        {
+            operation.Security =
+            [
+                new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("ApiKey", context.Document)] = []
+                }
+            ];
+            AddError(401, "Ключ администратора отсутствует, неверен или не настроен.");
+            if (controller == "Admin")
+                return;
+            AddError(409, "Дубликат, конфликт связей или нарушение порядка удаления.");
+        }
 
         AddError(400, "Неверный формат запроса или недопустимые значения полей.");
         if (action is "GetById" or "Update" or "Delete" or "GetRoutes" or "GetSchedule" or "Plan" or "Departures"

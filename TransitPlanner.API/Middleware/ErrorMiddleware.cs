@@ -32,7 +32,8 @@ public class ErrorMiddleware(RequestDelegate next, ILogger<ErrorMiddleware> logg
             };
 
             if (error.Status >= 500)
-                logger.LogError(exception, "Ошибка при обработке запроса {Path}", context.Request.Path);
+                logger.LogError("Ошибка {Status} при обработке {Path}. Причина {ExceptionType}, запрос {TraceId}",
+                    error.Status, context.Request.Path, exception.GetType().Name, context.TraceIdentifier);
 
             await WriteProblemAsync(context, error.Status, error.Message);
         }
@@ -75,6 +76,7 @@ public class ErrorMiddleware(RequestDelegate next, ILogger<ErrorMiddleware> logg
         var title = status switch
         {
             400 => "Некорректные данные",
+            401 => "Требуется ключ администратора",
             404 => "Объект не найден",
             405 => "Метод не поддерживается",
             409 => "Конфликт данных",
@@ -87,6 +89,7 @@ public class ErrorMiddleware(RequestDelegate next, ILogger<ErrorMiddleware> logg
         ProblemDetails problem = status == 400
             ? new ValidationProblemDetails(new Dictionary<string, string[]> { ["request"] = [detail] })
             : new ProblemDetails();
+        problem.Extensions["traceId"] = context.TraceIdentifier;
         problem.Status = status;
         problem.Title = title;
         problem.Detail = detail;
@@ -109,6 +112,7 @@ public class ErrorMiddleware(RequestDelegate next, ILogger<ErrorMiddleware> logg
             Title = "Некорректные данные",
             Detail = "Исправьте указанные поля запроса."
         };
+        problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
         return new BadRequestObjectResult(problem) { ContentTypes = { "application/problem+json" } };
     }
 }

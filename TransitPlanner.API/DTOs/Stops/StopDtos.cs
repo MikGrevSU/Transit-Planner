@@ -5,6 +5,7 @@ namespace TransitPlanner.API.DTOs.Stops;
 public sealed class StopInput
 {
     [Required(ErrorMessage = "Укажите название остановки.")]
+    [RegularExpression(@"[^\0]*", ErrorMessage = "Текст содержит недопустимый символ.")]
     [MaxLength(150, ErrorMessage = "Название не должно превышать 150 символов.")]
     public string Name { get; init; } = "";
 

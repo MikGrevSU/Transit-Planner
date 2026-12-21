@@ -17,3 +17,7 @@ appsettings.*.Local.json
 *.key
 *.pubxml
 *.zip
+.local/
+*.p12
+*.pfx.user
+*.pubxml.user
